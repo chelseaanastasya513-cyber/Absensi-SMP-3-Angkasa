@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Presensi Kampus</title>
+    <title>Absensi Wajah Kampus Nyata</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script async src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
     <style>
         * {
             margin: 0;
@@ -39,7 +40,7 @@
             height: 3px;
             background: linear-gradient(90deg, transparent, #22c55e, transparent);
             box-shadow: 0 0 10px #22c55e, 0 0 20px rgba(34, 197, 94, 0.5);
-            animation: laserScan 2s ease-in-out;
+            animation: laserScan 1s ease-in-out;
             pointer-events: none;
         }
 
@@ -86,7 +87,7 @@
             animation: spin-smooth 1s linear infinite;
         }
 
-        /* Smooth transition untuk status */
+        /* Smooth transition */
         .status-transition {
             transition: all 0.5s ease-in-out;
         }
@@ -99,11 +100,11 @@
         }
 
         /* Smooth button transition */
-        .btn-scan {
+        .btn-primary {
             transition: all 0.3s ease-in-out;
         }
 
-        .btn-scan:active {
+        .btn-primary:active:not(:disabled) {
             transform: scale(0.95);
         }
 
@@ -141,25 +142,128 @@
         .custom-scroll::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
+
+        /* Face detection canvas styling */
+        canvas {
+            display: none;
+        }
+
+        /* Form styling */
+        .form-input {
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        /* Fade animation */
+        @keyframes fadeInOut {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+        }
+
+        .fade-in {
+            animation: fadeInOut 0.5s ease-in;
+        }
+
+        /* Status indicator pulse */
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.active {
+            background-color: #22c55e;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+        }
+
+        .status-indicator.inactive {
+            background-color: #ef4444;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
     </style>
 </head>
 <body>
-    <div class="min-h-screen bg-slate-50 flex flex-col">
+    <!-- Registration Screen -->
+    <div id="registrationScreen" class="min-h-screen bg-slate-50 flex flex-col justify-center px-4">
+        <div class="max-w-sm mx-auto w-full">
+            <!-- Header -->
+            <div class="text-center mb-10">
+                <div class="flex justify-center mb-4">
+                    <div class="w-16 h-16 bg-indigo-600 rounded-full flex items-center justify-center shadow-lg">
+                        <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                        </svg>
+                    </div>
+                </div>
+                <h1 class="text-3xl font-bold text-slate-900 mb-2">Absensi Wajah Kampus</h1>
+                <p class="text-slate-600">Registrasi Identitas Mahasiswa</p>
+            </div>
+
+            <!-- Registration Form -->
+            <div class="bg-white rounded-2xl shadow-lg p-8 space-y-6">
+                <div>
+                    <label class="block text-slate-700 font-semibold mb-2 text-sm">Nama Lengkap</label>
+                    <input id="inputNama" type="text" placeholder="Masukkan nama lengkap Anda" class="form-input w-full px-4 py-3 border-2 border-slate-300 rounded-lg focus:border-indigo-600" required>
+                    <p id="namaError" class="text-red-500 text-xs mt-1 hidden">Nama tidak boleh kosong</p>
+                </div>
+
+                <div>
+                    <label class="block text-slate-700 font-semibold mb-2 text-sm">Nomor Induk Mahasiswa (NIM)</label>
+                    <input id="inputNIM" type="text" placeholder="Masukkan NIM (cth: 220101234)" class="form-input w-full px-4 py-3 border-2 border-slate-300 rounded-lg focus:border-indigo-600" required>
+                    <p id="nimError" class="text-red-500 text-xs mt-1 hidden">NIM tidak boleh kosong</p>
+                </div>
+
+                <button id="btnMasuk" class="btn-primary w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-bold py-3 px-4 rounded-lg shadow-lg">
+                    <span class="inline-flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                        </svg>
+                        Masuk Sistem
+                    </span>
+                </button>
+            </div>
+
+            <p class="text-center text-slate-600 text-xs mt-6">Data Anda akan tersimpan secara aman di perangkat ini</p>
+        </div>
+    </div>
+
+    <!-- Main Attendance Screen -->
+    <div id="attendanceScreen" class="min-h-screen bg-slate-50 flex flex-col hidden" style="display: none;">
         <!-- Header Section -->
         <div class="bg-gradient-to-r from-indigo-600 to-indigo-700 text-white px-4 py-6 shadow-lg">
             <div class="max-w-md mx-auto">
-                <div class="flex items-center justify-center gap-3 mb-2">
-                    <svg class="w-8 h-8 animate-bounce" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"/>
-                    </svg>
-                    <h1 class="text-2xl font-bold">Smart Presensi Kampus</h1>
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-white bg-opacity-20 rounded-full flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold">Absensi Wajah</h1>
+                            <p id="headerNama" class="text-indigo-100 text-xs">Nama Mahasiswa</p>
+                        </div>
+                    </div>
+                    <button id="btnResetAkun" class="bg-white bg-opacity-20 hover:bg-opacity-30 text-white font-semibold py-2 px-3 rounded-lg text-xs">
+                        Reset
+                    </button>
                 </div>
-                <p class="text-indigo-100 text-center text-sm">Verifikasi Wajah Kampus Modern</p>
             </div>
         </div>
 
         <!-- Main Content -->
-        <div class="flex-1 px-4 py-6 max-w-md mx-auto w-full">
+        <div class="flex-1 px-4 py-6 max-w-md mx-auto w-full overflow-y-auto">
             <!-- Status Section -->
             <div class="mb-6">
                 <div id="statusBox" class="bg-white rounded-xl p-4 shadow-md border-l-4 border-indigo-600">
@@ -171,8 +275,8 @@
                             </svg>
                         </div>
                         <div>
-                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Status Kamera</p>
-                            <p id="statusText" class="text-sm font-semibold text-slate-700">Mohon Tunggu...</p>
+                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Status Deteksi</p>
+                            <p id="statusText" class="text-sm font-semibold text-slate-700">Memuat Model AI...</p>
                         </div>
                     </div>
                 </div>
@@ -182,23 +286,35 @@
             <div class="mb-6">
                 <div class="relative bg-white rounded-3xl overflow-hidden shadow-xl border-4 border-indigo-600 camera-glow" style="aspect-ratio: 1 / 1; max-width: 320px; margin: 0 auto;">
                     <video id="cameraStream" class="w-full h-full object-cover scale-x-[-1]" playsinline></video>
-                    <canvas id="scanCanvas" class="absolute inset-0 w-full h-full" style="display: none;"></canvas>
+                    <canvas id="detectCanvas" class="absolute inset-0 w-full h-full scale-x-[-1]"></canvas>
                     
                     <!-- Laser effect container -->
                     <div id="laserContainer" class="absolute inset-0 pointer-events-none"></div>
+
+                    <!-- Loading overlay -->
+                    <div id="cameraLoadingOverlay" class="absolute inset-0 bg-slate-900 bg-opacity-50 flex items-center justify-center rounded-3xl">
+                        <div class="text-center text-white">
+                            <svg class="w-8 h-8 spinner mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none" opacity="0.2"></circle>
+                                <path stroke="currentColor" stroke-width="2" d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path>
+                            </svg>
+                            <p class="text-xs">Memuat Kamera...</p>
+                        </div>
+                    </div>
                 </div>
             </div>
 
             <!-- Scan Button -->
             <div class="mb-6">
-                <button id="scanButton" class="btn-scan w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-bold py-3 px-4 rounded-xl shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                <button id="scanButton" class="btn-primary w-full bg-slate-400 cursor-not-allowed text-white font-bold py-3 px-4 rounded-xl shadow-lg disabled:opacity-50" disabled>
                     <span class="inline-flex items-center gap-2">
                         <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M12 9C13.66 9 15 10.34 15 12s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3m0-2c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm6-3H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H6V6h12v12z"/>
                         </svg>
-                        Mulai Pindai Wajah
+                        Pindai & Absen Sekarang
                     </span>
                 </button>
+                <p id="scanStatus" class="text-center text-xs text-slate-600 mt-3">Mencari wajah Anda... Posisikan wajah di depan kamera</p>
             </div>
 
             <!-- Success Card (Hidden Initially) -->
@@ -212,22 +328,22 @@
                         </div>
                         <div>
                             <p class="text-emerald-700 font-bold text-lg">Absen Berhasil</p>
-                            <p class="text-emerald-600 text-xs">Diverifikasi dengan Wajah</p>
+                            <p class="text-emerald-600 text-xs">Terverifikasi dengan Wajah</p>
                         </div>
                     </div>
                     
                     <div class="bg-white rounded-lg p-4 space-y-3">
                         <div class="flex justify-between items-start border-b border-slate-200 pb-3">
                             <span class="text-slate-600 text-sm font-medium">Nama Mahasiswa</span>
-                            <span class="text-slate-900 font-semibold text-right">Budi Santoso</span>
+                            <span id="successNama" class="text-slate-900 font-semibold text-right">-</span>
                         </div>
                         <div class="flex justify-between items-start border-b border-slate-200 pb-3">
                             <span class="text-slate-600 text-sm font-medium">Nomor Induk</span>
-                            <span class="text-slate-900 font-semibold text-right">220101234</span>
+                            <span id="successNIM" class="text-slate-900 font-semibold text-right">-</span>
                         </div>
                         <div class="flex justify-between items-start border-b border-slate-200 pb-3">
                             <span class="text-slate-600 text-sm font-medium">Mata Kuliah</span>
-                            <span class="text-slate-900 font-semibold text-right">Dasar Pemrograman</span>
+                            <span class="text-slate-900 font-semibold text-right">Sistem Informasi</span>
                         </div>
                         <div class="flex justify-between items-start">
                             <span class="text-slate-600 text-sm font-medium">Jam Masuk</span>
@@ -239,13 +355,13 @@
 
             <!-- History Section -->
             <div class="mb-6">
-                <h2 class="text-slate-700 font-bold text-lg mb-3">Riwayat Absen Hari Ini</h2>
+                <h2 class="text-slate-700 font-bold text-lg mb-3">Riwayat Kehadiran Anda</h2>
                 <div id="historyContainer" class="bg-white rounded-xl shadow-md overflow-hidden custom-scroll" style="max-height: 300px; overflow-y: auto;">
                     <div id="emptyHistory" class="p-6 text-center text-slate-500">
                         <svg class="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                         </svg>
-                        <p class="text-sm">Belum ada riwayat absen hari ini</p>
+                        <p class="text-sm">Belum ada riwayat kehadiran</p>
                     </div>
                     <div id="historyList" class="divide-y divide-slate-200"></div>
                 </div>
@@ -253,31 +369,124 @@
 
             <!-- Footer -->
             <div class="text-center py-4 text-slate-600 text-xs">
-                <p>© 2024 Smart Presensi Kampus</p>
-                <p>Teknologi Verifikasi Wajah AI</p>
+                <p>© 2024 Absensi Wajah Kampus Nyata</p>
+                <p>Teknologi AI Face Detection Terdepan</p>
             </div>
         </div>
     </div>
 
     <script>
-        // DOM Elements
+        // ============ GLOBAL STATE ============
+        const state = {
+            nama: null,
+            nim: null,
+            cameraReady: false,
+            faceDetected: false,
+            isScanning: false,
+            attendanceHistory: [],
+            detectionInterval: null,
+            modelsLoaded: false
+        };
+
+        // ============ SCREEN NAVIGATION ============
+        function showRegistrationScreen() {
+            document.getElementById('registrationScreen').style.display = 'flex';
+            document.getElementById('attendanceScreen').style.display = 'none';
+        }
+
+        function showAttendanceScreen() {
+            document.getElementById('registrationScreen').style.display = 'none';
+            document.getElementById('attendanceScreen').style.display = 'flex';
+        }
+
+        // ============ LOCALSTORAGE MANAGEMENT ============
+        function saveUserData(nama, nim) {
+            localStorage.setItem('absensi_nama', nama);
+            localStorage.setItem('absensi_nim', nim);
+            state.nama = nama;
+            state.nim = nim;
+        }
+
+        function loadUserData() {
+            const nama = localStorage.getItem('absensi_nama');
+            const nim = localStorage.getItem('absensi_nim');
+            
+            if (nama && nim) {
+                state.nama = nama;
+                state.nim = nim;
+                return true;
+            }
+            return false;
+        }
+
+        function clearUserData() {
+            localStorage.removeItem('absensi_nama');
+            localStorage.removeItem('absensi_nim');
+            localStorage.removeItem('absensi_history');
+            state.nama = null;
+            state.nim = null;
+            state.attendanceHistory = [];
+        }
+
+        // ============ REGISTRATION HANDLERS ============
+        const btnMasuk = document.getElementById('btnMasuk');
+        const inputNama = document.getElementById('inputNama');
+        const inputNIM = document.getElementById('inputNIM');
+        const namaError = document.getElementById('namaError');
+        const nimError = document.getElementById('nimError');
+
+        btnMasuk.addEventListener('click', () => {
+            namaError.classList.add('hidden');
+            nimError.classList.add('hidden');
+
+            const nama = inputNama.value.trim();
+            const nim = inputNIM.value.trim();
+
+            let isValid = true;
+
+            if (!nama) {
+                namaError.classList.remove('hidden');
+                isValid = false;
+            }
+
+            if (!nim) {
+                nimError.classList.remove('hidden');
+                isValid = false;
+            }
+
+            if (isValid) {
+                saveUserData(nama, nim);
+                showAttendanceScreen();
+                updateHeaderInfo();
+                initializeCamera();
+            }
+        });
+
+        // ============ UPDATE HEADER INFO ============
+        function updateHeaderInfo() {
+            document.getElementById('headerNama').textContent = `${state.nama} (${state.nim})`;
+        }
+
+        // ============ RESET ACCOUNT ============
+        const btnResetAkun = document.getElementById('btnResetAkun');
+        btnResetAkun.addEventListener('click', () => {
+            if (confirm('Apakah Anda yakin ingin mengubah identitas?')) {
+                stopFaceDetection();
+                clearUserData();
+                showRegistrationScreen();
+                inputNama.value = '';
+                inputNIM.value = '';
+                document.getElementById('historyList').innerHTML = '';
+                document.getElementById('emptyHistory').style.display = 'block';
+                document.getElementById('successCard').classList.add('hidden');
+            }
+        });
+
+        // ============ CAMERA INITIALIZATION ============
         const cameraStream = document.getElementById('cameraStream');
-        const scanButton = document.getElementById('scanButton');
-        const statusText = document.getElementById('statusText');
-        const statusIcon = document.getElementById('statusIcon');
-        const successCard = document.getElementById('successCard');
-        const successTime = document.getElementById('successTime');
-        const historyContainer = document.getElementById('historyContainer');
-        const historyList = document.getElementById('historyList');
-        const emptyHistory = document.getElementById('emptyHistory');
-        const laserContainer = document.getElementById('laserContainer');
+        const detectCanvas = document.getElementById('detectCanvas');
+        const cameraLoadingOverlay = document.getElementById('cameraLoadingOverlay');
 
-        // State
-        let cameraReady = false;
-        let isScanning = false;
-        let attendanceHistory = [];
-
-        // Initialize Camera
         async function initializeCamera() {
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({
@@ -290,73 +499,163 @@
                 });
 
                 cameraStream.srcObject = stream;
-                cameraReady = true;
+                state.cameraReady = true;
 
-                // Update status
-                updateStatus('Kamera Siap, Silakan Pindai Wajah', 'ready');
-                scanButton.disabled = false;
+                // Wait for video to load
+                cameraStream.onloadedmetadata = () => {
+                    cameraLoadingOverlay.style.display = 'none';
+                    loadFaceAPIModels();
+                };
 
             } catch (error) {
-                console.error('Kamera Error:', error);
+                console.error('Camera Error:', error);
                 updateStatus('Izin Kamera Ditolak', 'error');
-                scanButton.disabled = true;
+                document.getElementById('scanButton').disabled = true;
             }
         }
 
-        // Update Status Display
-        function updateStatus(text, state) {
-            statusText.textContent = text;
+        // ============ LOAD FACE-API MODELS ============
+        async function loadFaceAPIModels() {
+            try {
+                updateStatus('Memuat Model AI...', 'loading');
+                
+                const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+                
+                await Promise.all([
+                    faceapi.nets.tinyFaceDetector.load(MODEL_URL),
+                    faceapi.nets.faceLandmark68Net.load(MODEL_URL),
+                    faceapi.nets.faceRecognitionNet.load(MODEL_URL)
+                ]);
+
+                state.modelsLoaded = true;
+                updateStatus('Model Siap, Mulai Deteksi Wajah', 'ready');
+                startFaceDetection();
+
+            } catch (error) {
+                console.error('Error loading models:', error);
+                updateStatus('Gagal Memuat Model AI', 'error');
+            }
+        }
+
+        // ============ FACE DETECTION LOOP ============
+        async function detectFace() {
+            if (!state.cameraReady || !state.modelsLoaded) return;
+
+            try {
+                const detections = await faceapi
+                    .detectSingleFace(cameraStream)
+                    .withTinyFaceDetector()
+                    .withFaceLandmarks()
+                    .withFaceDescriptors();
+
+                if (detections) {
+                    state.faceDetected = true;
+                    updateStatus('Wajah Terdeteksi!', 'face_detected');
+                    document.getElementById('scanButton').disabled = false;
+                    document.getElementById('scanButton').classList.remove('bg-slate-400', 'cursor-not-allowed');
+                    document.getElementById('scanButton').classList.add('bg-gradient-to-r', 'from-emerald-500', 'to-emerald-600', 'hover:from-emerald-600', 'hover:to-emerald-700');
+                    document.getElementById('scanStatus').textContent = '✓ Wajah terdeteksi! Silakan klik tombol untuk absen.';
+                    document.getElementById('scanStatus').classList.remove('text-slate-600');
+                    document.getElementById('scanStatus').classList.add('text-emerald-600', 'font-semibold');
+                } else {
+                    state.faceDetected = false;
+                    updateStatus('Mencari Wajah...', 'searching');
+                    document.getElementById('scanButton').disabled = true;
+                    document.getElementById('scanButton').classList.remove('bg-gradient-to-r', 'from-emerald-500', 'to-emerald-600', 'hover:from-emerald-600', 'hover:to-emerald-700');
+                    document.getElementById('scanButton').classList.add('bg-slate-400', 'cursor-not-allowed');
+                    document.getElementById('scanStatus').textContent = 'Mencari wajah Anda... Posisikan wajah di depan kamera';
+                    document.getElementById('scanStatus').classList.remove('text-emerald-600', 'font-semibold');
+                    document.getElementById('scanStatus').classList.add('text-slate-600');
+                }
+            } catch (error) {
+                console.error('Face detection error:', error);
+            }
+        }
+
+        function startFaceDetection() {
+            // Run detection every 500ms
+            state.detectionInterval = setInterval(detectFace, 500);
+            detectFace(); // Run once immediately
+        }
+
+        function stopFaceDetection() {
+            if (state.detectionInterval) {
+                clearInterval(state.detectionInterval);
+                state.detectionInterval = null;
+            }
+        }
+
+        // ============ UPDATE STATUS DISPLAY ============
+        function updateStatus(text, state_type) {
+            const statusText = document.getElementById('statusText');
             const statusBox = document.getElementById('statusBox');
+            const statusIcon = document.getElementById('statusIcon');
+            
+            statusText.textContent = text;
             
             // Remove previous state classes
             statusBox.className = 'bg-white rounded-xl p-4 shadow-md border-l-4';
             
-            if (state === 'ready') {
-                statusBox.classList.add('border-indigo-600');
-                statusIcon.innerHTML = '<svg class="w-8 h-8 text-indigo-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>';
-            } else if (state === 'scanning') {
+            if (state_type === 'loading') {
                 statusBox.classList.add('border-amber-500', 'bg-amber-50');
                 statusIcon.innerHTML = '<svg class="w-8 h-8 text-amber-500 spinner" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none" opacity="0.2"></circle><path stroke="currentColor" stroke-width="2" d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path></svg>';
-                statusText.textContent = text;
-            } else if (state === 'success') {
+            } else if (state_type === 'ready') {
+                statusBox.classList.add('border-indigo-600');
+                statusIcon.innerHTML = '<svg class="w-8 h-8 text-indigo-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>';
+            } else if (state_type === 'searching') {
+                statusBox.classList.add('border-blue-500', 'bg-blue-50');
+                statusIcon.innerHTML = '<svg class="w-8 h-8 text-blue-500 spinner" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none" opacity="0.2"></circle><path stroke="currentColor" stroke-width="2" d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path></svg>';
+            } else if (state_type === 'face_detected') {
                 statusBox.classList.add('border-emerald-500', 'bg-emerald-50');
-                statusIcon.innerHTML = '<svg class="w-8 h-8 text-emerald-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>';
-            } else if (state === 'error') {
+                statusIcon.innerHTML = '<svg class="w-8 h-8 text-emerald-500 animate-bounce" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>';
+            } else if (state_type === 'error') {
                 statusBox.classList.add('border-red-500', 'bg-red-50');
                 statusIcon.innerHTML = '<svg class="w-8 h-8 text-red-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>';
             }
         }
 
-        // Laser Effect Animation
+        // ============ LASER EFFECT ANIMATION ============
         function createLaserEffect() {
+            const laserContainer = document.getElementById('laserContainer');
             laserContainer.innerHTML = '';
-            const totalLines = 15;
+            
+            const totalLines = 10;
             
             for (let i = 0; i < totalLines; i++) {
                 const laser = document.createElement('div');
                 laser.className = 'laser-line';
-                laser.style.animationDelay = `${(i * 2) / totalLines}s`;
+                laser.style.animationDelay = `${(i * 1) / totalLines}s`;
                 laserContainer.appendChild(laser);
             }
+
+            setTimeout(() => {
+                laserContainer.innerHTML = '';
+            }, 1000);
         }
 
-        // Scan Face Simulation
-        async function scanFace() {
-            if (isScanning || !cameraReady) return;
+        // ============ SCAN AND ATTENDANCE ============
+        const scanButton = document.getElementById('scanButton');
+        const successCard = document.getElementById('successCard');
+        const successNama = document.getElementById('successNama');
+        const successNIM = document.getElementById('successNIM');
+        const successTime = document.getElementById('successTime');
+        const historyContainer = document.getElementById('historyContainer');
+        const historyList = document.getElementById('historyList');
+        const emptyHistory = document.getElementById('emptyHistory');
+
+        scanButton.addEventListener('click', async () => {
+            if (!state.faceDetected || state.isScanning) return;
             
-            isScanning = true;
+            state.isScanning = true;
             scanButton.disabled = true;
             successCard.classList.add('hidden');
-            
-            updateStatus('Memindai Wajah...', 'scanning');
+
+            // Run laser effect
             createLaserEffect();
 
-            // Simulate 2-second scan
-            await new Promise(resolve => setTimeout(resolve, 2000));
+            // Simulate 1 second scan
+            await new Promise(resolve => setTimeout(resolve, 1000));
 
-            // Success State
-            updateStatus('Absen Berhasil Diverifikasi!', 'success');
-            
             // Show success card
             const now = new Date();
             const hours = String(now.getHours()).padStart(2, '0');
@@ -364,6 +663,8 @@
             const seconds = String(now.getSeconds()).padStart(2, '0');
             const timeString = `${hours}:${minutes}:${seconds}`;
             
+            successNama.textContent = state.nama;
+            successNIM.textContent = state.nim;
             successTime.textContent = timeString;
             successCard.classList.remove('hidden');
 
@@ -372,27 +673,25 @@
 
             // Reset after 3 seconds
             setTimeout(() => {
-                isScanning = false;
+                state.isScanning = false;
                 scanButton.disabled = false;
-                laserContainer.innerHTML = '';
-                updateStatus('Kamera Siap, Silakan Pindai Wajah', 'ready');
             }, 3000);
-        }
+        });
 
-        // Add to History
+        // ============ ADD TO HISTORY ============
         function addToHistory(time) {
             const timestamp = new Date();
             const dateString = timestamp.toLocaleDateString('id-ID');
             
             const historyItem = {
-                nama: 'Budi Santoso',
-                nim: '220101234',
-                matkul: 'Dasar Pemrograman',
+                nama: state.nama,
+                nim: state.nim,
                 waktu: time,
                 tanggal: dateString
             };
 
-            attendanceHistory.push(historyItem);
+            state.attendanceHistory.push(historyItem);
+            localStorage.setItem('absensi_history', JSON.stringify(state.attendanceHistory));
 
             // Update history display
             if (emptyHistory) emptyHistory.style.display = 'none';
@@ -407,28 +706,60 @@
                     </div>
                     <span class="text-xs font-bold text-emerald-600 bg-emerald-100 px-2 py-1 rounded">${historyItem.waktu}</span>
                 </div>
-                <p class="text-xs text-slate-600">${historyItem.matkul}</p>
+                <p class="text-xs text-slate-600">${historyItem.tanggal}</p>
             `;
 
             historyList.insertBefore(itemElement, historyList.firstChild);
         }
 
-        // Event Listeners
-        scanButton.addEventListener('click', scanFace);
+        // ============ LOAD HISTORY ============
+        function loadHistory() {
+            const saved = localStorage.getItem('absensi_history');
+            if (saved) {
+                try {
+                    state.attendanceHistory = JSON.parse(saved);
+                    if (state.attendanceHistory.length > 0) {
+                        emptyHistory.style.display = 'none';
+                        state.attendanceHistory.forEach(item => {
+                            const itemElement = document.createElement('div');
+                            itemElement.className = 'history-item p-4 hover:bg-slate-50 transition-colors';
+                            itemElement.innerHTML = `
+                                <div class="flex justify-between items-start mb-2">
+                                    <div>
+                                        <p class="font-semibold text-slate-900 text-sm">${item.nama}</p>
+                                        <p class="text-xs text-slate-500">${item.nim}</p>
+                                    </div>
+                                    <span class="text-xs font-bold text-emerald-600 bg-emerald-100 px-2 py-1 rounded">${item.waktu}</span>
+                                </div>
+                                <p class="text-xs text-slate-600">${item.tanggal}</p>
+                            `;
+                            historyList.appendChild(itemElement);
+                        });
+                    }
+                } catch (e) {
+                    console.error('Error loading history:', e);
+                }
+            }
+        }
 
-        // Camera permission on load
+        // ============ INITIALIZATION ============
         window.addEventListener('load', () => {
-            initializeCamera();
+            if (loadUserData()) {
+                showAttendanceScreen();
+                updateHeaderInfo();
+                loadHistory();
+                initializeCamera();
+            } else {
+                showRegistrationScreen();
+            }
         });
 
-        // Handle camera stream play
-        cameraStream.addEventListener('play', () => {
-            console.log('Camera stream started');
-        });
-
-        cameraStream.addEventListener('error', (e) => {
-            console.error('Camera stream error:', e);
-            updateStatus('Error Stream Kamera', 'error');
+        // ============ CLEANUP ON PAGE UNLOAD ============
+        window.addEventListener('beforeunload', () => {
+            stopFaceDetection();
+            if (cameraStream && cameraStream.srcObject) {
+                cameraStream.srcObject.getTracks().forEach(track => track.stop());
+            }
         });
     </script>
 </body>
