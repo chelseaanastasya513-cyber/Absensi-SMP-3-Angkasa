@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Presensi Kampus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            min-height: 100vh;
+        }
+
+        /* Animasi laser pemindaian */
+        @keyframes laserScan {
+            0% {
+                top: 0;
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+            100% {
+                top: 100%;
+                opacity: 1;
+            }
+        }
+
+        .laser-line {
+            position: absolute;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #22c55e, transparent);
+            box-shadow: 0 0 10px #22c55e, 0 0 20px rgba(34, 197, 94, 0.5);
+            animation: laserScan 2s ease-in-out;
+            pointer-events: none;
+        }
+
+        /* Efek glow untuk kamera */
+        .camera-glow {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .camera-glow::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at center, rgba(34, 197, 94, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 2;
+            border-radius: 9999px;
+        }
+
+        /* Animasi pulsing untuk status */
+        @keyframes pulse-glow {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(34, 197, 94, 0);
+            }
+        }
+
+        .status-pulse {
+            animation: pulse-glow 2s infinite;
+        }
+
+        /* Loading animation */
+        @keyframes spin-smooth {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .spinner {
+            animation: spin-smooth 1s linear infinite;
+        }
+
+        /* Smooth transition untuk status */
+        .status-transition {
+            transition: all 0.5s ease-in-out;
+        }
+
+        /* Responsive video */
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Smooth button transition */
+        .btn-scan {
+            transition: all 0.3s ease-in-out;
+        }
+
+        .btn-scan:active {
+            transform: scale(0.95);
+        }
+
+        /* History item animation */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .history-item {
+            animation: slideIn 0.4s ease-out;
+        }
+
+        /* Scrollbar styling */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen bg-slate-50 flex flex-col">
+        <!-- Header Section -->
+        <div class="bg-gradient-to-r from-indigo-600 to-indigo-700 text-white px-4 py-6 shadow-lg">
+            <div class="max-w-md mx-auto">
+                <div class="flex items-center justify-center gap-3 mb-2">
+                    <svg class="w-8 h-8 animate-bounce" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"/>
+                    </svg>
+                    <h1 class="text-2xl font-bold">Smart Presensi Kampus</h1>
+                </div>
+                <p class="text-indigo-100 text-center text-sm">Verifikasi Wajah Kampus Modern</p>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 px-4 py-6 max-w-md mx-auto w-full">
+            <!-- Status Section -->
+            <div class="mb-6">
+                <div id="statusBox" class="bg-white rounded-xl p-4 shadow-md border-l-4 border-indigo-600">
+                    <div class="flex items-center gap-3">
+                        <div id="statusIcon" class="w-8 h-8">
+                            <svg class="w-8 h-8 text-indigo-600 spinner" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none" opacity="0.2"></circle>
+                                <path stroke="currentColor" stroke-width="2" d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Status Kamera</p>
+                            <p id="statusText" class="text-sm font-semibold text-slate-700">Mohon Tunggu...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Camera Section -->
+            <div class="mb-6">
+                <div class="relative bg-white rounded-3xl overflow-hidden shadow-xl border-4 border-indigo-600 camera-glow" style="aspect-ratio: 1 / 1; max-width: 320px; margin: 0 auto;">
+                    <video id="cameraStream" class="w-full h-full object-cover scale-x-[-1]" playsinline></video>
+                    <canvas id="scanCanvas" class="absolute inset-0 w-full h-full" style="display: none;"></canvas>
+                    
+                    <!-- Laser effect container -->
+                    <div id="laserContainer" class="absolute inset-0 pointer-events-none"></div>
+                </div>
+            </div>
+
+            <!-- Scan Button -->
+            <div class="mb-6">
+                <button id="scanButton" class="btn-scan w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-bold py-3 px-4 rounded-xl shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                    <span class="inline-flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 9C13.66 9 15 10.34 15 12s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3m0-2c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm6-3H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H6V6h12v12z"/>
+                        </svg>
+                        Mulai Pindai Wajah
+                    </span>
+                </button>
+            </div>
+
+            <!-- Success Card (Hidden Initially) -->
+            <div id="successCard" class="mb-6 hidden status-transition">
+                <div class="bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-5 shadow-lg">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 bg-emerald-500 rounded-full flex items-center justify-center status-pulse">
+                            <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-emerald-700 font-bold text-lg">Absen Berhasil</p>
+                            <p class="text-emerald-600 text-xs">Diverifikasi dengan Wajah</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg p-4 space-y-3">
+                        <div class="flex justify-between items-start border-b border-slate-200 pb-3">
+                            <span class="text-slate-600 text-sm font-medium">Nama Mahasiswa</span>
+                            <span class="text-slate-900 font-semibold text-right">Budi Santoso</span>
+                        </div>
+                        <div class="flex justify-between items-start border-b border-slate-200 pb-3">
+                            <span class="text-slate-600 text-sm font-medium">Nomor Induk</span>
+                            <span class="text-slate-900 font-semibold text-right">220101234</span>
+                        </div>
+                        <div class="flex justify-between items-start border-b border-slate-200 pb-3">
+                            <span class="text-slate-600 text-sm font-medium">Mata Kuliah</span>
+                            <span class="text-slate-900 font-semibold text-right">Dasar Pemrograman</span>
+                        </div>
+                        <div class="flex justify-between items-start">
+                            <span class="text-slate-600 text-sm font-medium">Jam Masuk</span>
+                            <span id="successTime" class="text-slate-900 font-semibold text-right">--:--:--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Section -->
+            <div class="mb-6">
+                <h2 class="text-slate-700 font-bold text-lg mb-3">Riwayat Absen Hari Ini</h2>
+                <div id="historyContainer" class="bg-white rounded-xl shadow-md overflow-hidden custom-scroll" style="max-height: 300px; overflow-y: auto;">
+                    <div id="emptyHistory" class="p-6 text-center text-slate-500">
+                        <svg class="w-12 h-12 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <p class="text-sm">Belum ada riwayat absen hari ini</p>
+                    </div>
+                    <div id="historyList" class="divide-y divide-slate-200"></div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="text-center py-4 text-slate-600 text-xs">
+                <p>© 2024 Smart Presensi Kampus</p>
+                <p>Teknologi Verifikasi Wajah AI</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const cameraStream = document.getElementById('cameraStream');
+        const scanButton = document.getElementById('scanButton');
+        const statusText = document.getElementById('statusText');
+        const statusIcon = document.getElementById('statusIcon');
+        const successCard = document.getElementById('successCard');
+        const successTime = document.getElementById('successTime');
+        const historyContainer = document.getElementById('historyContainer');
+        const historyList = document.getElementById('historyList');
+        const emptyHistory = document.getElementById('emptyHistory');
+        const laserContainer = document.getElementById('laserContainer');
+
+        // State
+        let cameraReady = false;
+        let isScanning = false;
+        let attendanceHistory = [];
+
+        // Initialize Camera
+        async function initializeCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: 'user',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    },
+                    audio: false
+                });
+
+                cameraStream.srcObject = stream;
+                cameraReady = true;
+
+                // Update status
+                updateStatus('Kamera Siap, Silakan Pindai Wajah', 'ready');
+                scanButton.disabled = false;
+
+            } catch (error) {
+                console.error('Kamera Error:', error);
+                updateStatus('Izin Kamera Ditolak', 'error');
+                scanButton.disabled = true;
+            }
+        }
+
+        // Update Status Display
+        function updateStatus(text, state) {
+            statusText.textContent = text;
+            const statusBox = document.getElementById('statusBox');
+            
+            // Remove previous state classes
+            statusBox.className = 'bg-white rounded-xl p-4 shadow-md border-l-4';
+            
+            if (state === 'ready') {
+                statusBox.classList.add('border-indigo-600');
+                statusIcon.innerHTML = '<svg class="w-8 h-8 text-indigo-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>';
+            } else if (state === 'scanning') {
+                statusBox.classList.add('border-amber-500', 'bg-amber-50');
+                statusIcon.innerHTML = '<svg class="w-8 h-8 text-amber-500 spinner" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none" opacity="0.2"></circle><path stroke="currentColor" stroke-width="2" d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path></svg>';
+                statusText.textContent = text;
+            } else if (state === 'success') {
+                statusBox.classList.add('border-emerald-500', 'bg-emerald-50');
+                statusIcon.innerHTML = '<svg class="w-8 h-8 text-emerald-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>';
+            } else if (state === 'error') {
+                statusBox.classList.add('border-red-500', 'bg-red-50');
+                statusIcon.innerHTML = '<svg class="w-8 h-8 text-red-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>';
+            }
+        }
+
+        // Laser Effect Animation
+        function createLaserEffect() {
+            laserContainer.innerHTML = '';
+            const totalLines = 15;
+            
+            for (let i = 0; i < totalLines; i++) {
+                const laser = document.createElement('div');
+                laser.className = 'laser-line';
+                laser.style.animationDelay = `${(i * 2) / totalLines}s`;
+                laserContainer.appendChild(laser);
+            }
+        }
+
+        // Scan Face Simulation
+        async function scanFace() {
+            if (isScanning || !cameraReady) return;
+            
+            isScanning = true;
+            scanButton.disabled = true;
+            successCard.classList.add('hidden');
+            
+            updateStatus('Memindai Wajah...', 'scanning');
+            createLaserEffect();
+
+            // Simulate 2-second scan
+            await new Promise(resolve => setTimeout(resolve, 2000));
+
+            // Success State
+            updateStatus('Absen Berhasil Diverifikasi!', 'success');
+            
+            // Show success card
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const timeString = `${hours}:${minutes}:${seconds}`;
+            
+            successTime.textContent = timeString;
+            successCard.classList.remove('hidden');
+
+            // Add to history
+            addToHistory(timeString);
+
+            // Reset after 3 seconds
+            setTimeout(() => {
+                isScanning = false;
+                scanButton.disabled = false;
+                laserContainer.innerHTML = '';
+                updateStatus('Kamera Siap, Silakan Pindai Wajah', 'ready');
+            }, 3000);
+        }
+
+        // Add to History
+        function addToHistory(time) {
+            const timestamp = new Date();
+            const dateString = timestamp.toLocaleDateString('id-ID');
+            
+            const historyItem = {
+                nama: 'Budi Santoso',
+                nim: '220101234',
+                matkul: 'Dasar Pemrograman',
+                waktu: time,
+                tanggal: dateString
+            };
+
+            attendanceHistory.push(historyItem);
+
+            // Update history display
+            if (emptyHistory) emptyHistory.style.display = 'none';
+
+            const itemElement = document.createElement('div');
+            itemElement.className = 'history-item p-4 hover:bg-slate-50 transition-colors';
+            itemElement.innerHTML = `
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <p class="font-semibold text-slate-900 text-sm">${historyItem.nama}</p>
+                        <p class="text-xs text-slate-500">${historyItem.nim}</p>
+                    </div>
+                    <span class="text-xs font-bold text-emerald-600 bg-emerald-100 px-2 py-1 rounded">${historyItem.waktu}</span>
+                </div>
+                <p class="text-xs text-slate-600">${historyItem.matkul}</p>
+            `;
+
+            historyList.insertBefore(itemElement, historyList.firstChild);
+        }
+
+        // Event Listeners
+        scanButton.addEventListener('click', scanFace);
+
+        // Camera permission on load
+        window.addEventListener('load', () => {
+            initializeCamera();
+        });
+
+        // Handle camera stream play
+        cameraStream.addEventListener('play', () => {
+            console.log('Camera stream started');
+        });
+
+        cameraStream.addEventListener('error', (e) => {
+            console.error('Camera stream error:', e);
+            updateStatus('Error Stream Kamera', 'error');
+        });
+    </script>
+</body>
+</html>
